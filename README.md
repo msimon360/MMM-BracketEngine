@@ -55,7 +55,7 @@ Restart MagicMirror after installing: `pm2 restart mm`
 
 | Option | Default | Description |
 |---|---|---|
-| `provider` | `"fifa"` | Data provider name (`fifa`, `ncaa`, `usopen`, `wimbledon`, `static`) |
+| `provider` | `"fifa"` | Data provider name (`fifa`, `mlscup`, `ncaa`, `usopen`, `wimbledon`, `static`) |
 | `providerConfig` | `{}` | Provider-specific settings (see below) |
 | `updateInterval` | `180000` | Milliseconds between data refreshes |
 | `animationSpeed` | `1000` | DOM update fade speed in ms |
@@ -112,6 +112,25 @@ Data source: `https://www.usopen.org/en_US/scores/feeds/{year}/draws/{drawCode}.
 The women's draws are `WS` and `WD`, not Wimbledon's `LS` and `LD`. `BS` and `GS` are the junior singles draws. Any other code the feed serves still works — the header falls back to the event name the feed reports.
 
 Without a `fromRoundCode` the provider shows the latest rounds that fit, whatever the draw size: the Round of 32 onwards for a 128-player singles draw, and the Round of 16 onwards for the 16-team mixed doubles draw. That matters because mixed doubles was a 32-team draw in 2024 and a 16-team draw from 2025, so no single starting round is right for both.
+
+### MLS Cup provider
+
+```js
+provider: "mlscup",
+providerConfig: {
+  year: "2026",          // championship year, defaults to the current one
+  title: "MLS Cup 2026"  // optional
+}
+```
+
+Data source: the official bracket page at `https://www.mlssoccer.com/playoffs/{year}/bracket/`. The page is a Deltatre widget; the provider reads its JSON rather than scraping HTML.
+
+1. `https://dapi.mlssoccer.com/v2/content/en-US/brackets/{year}-audi-mls-cup-playoffs`
+2. `fields.matchesFeed` → `https://stats-api.mlssoccer.com/matches/seasons/...` for the playoff competition
+
+Override `slug` if MLS drops the Audi prefix, or pass `url` to a matches JSON document directly. Round One is eight best-of-3 series (the card shows series wins, not a single-game score). Conference Semifinals, Conference Finals, and MLS Cup are single matches, including penalty shootouts when `showPenalties` is on.
+
+The mirror lays out five stages, so Wild Card (two games) is included only before Round One has a set matchup. Club codes that would match a country flag (`VAN`, `POR`, `CHI`, `PHI`, `NE`) are lengthened, because the engine draws emoji flags, not club crests.
 
 ### NCAA provider
 
@@ -246,7 +265,7 @@ Provider-specific match ordering (e.g. FIFA R32 reorder) belongs in the provider
 
 ```
 MMM-BracketEngine.js  ←→  node_helper.js  ←→  providers/
-     (render)              (router)            (fifa, ncaa, static, …)
+     (render)              (router)            (fifa, mlscup, ncaa, static, …)
          ↕                                          ↕
                         lib/  (shared browser + node helpers)
 ```
@@ -272,15 +291,16 @@ npm run test:order      # live FIFA feed: mirrored bracket ordering
 npm run test:wimbledon  # live Wimbledon feed: draw parsing
 npm run test:usopen     # live US Open feed: draw parsing
 npm run test:ncaa       # live NCAA feed: men's and women's tournaments
+npm run test:mlscup     # live MLS Cup feed: playoff bracket
 ```
 
-`npm test` needs no network. It validates the placeholder bracket against the schema, checks mirrored-bracket ordering, checks country-code to flag resolution, checks the Grand Slam draw parsing shared by the Wimbledon and US Open providers (round ids, match states, feed URLs), checks NCAA round mapping (seeds, scores, winners, feed URLs), and renders `getDom()` against a stub DOM to confirm the bracket grid and the error states.
+`npm test` needs no network. It validates the placeholder bracket against the schema, checks mirrored-bracket ordering, checks country-code to flag resolution, checks the Grand Slam draw parsing shared by the Wimbledon and US Open providers (round ids, match states, feed URLs), checks NCAA round mapping (seeds, scores, winners, feed URLs), checks MLS Cup series collapse (best-of-3, wild card, club codes that collide with country flags), and renders `getDom()` against a stub DOM to confirm the bracket grid and the error states.
 
 ---
 
 ## Troubleshooting
 
-- **"No bracket data yet." with a red message** — the provider failed. The message is the provider's error; check `pm2 logs mm` for the full `[MMM-BracketEngine]` stack. Confirm network access for the FIFA, NCAA, and Wimbledon providers.
+- **"No bracket data yet." with a red message** — the provider failed. The message is the provider's error; check `pm2 logs mm` for the full `[MMM-BracketEngine]` stack. Confirm network access for the FIFA, MLS Cup, NCAA, and Wimbledon providers.
 - **"Loading bracket…" forever** — the module has not heard back from `node_helper` at all. Confirm the module directory name matches the module name in `config.js`.
 - **Stale data after error** — expected: the module keeps the last good bracket and shows a dimmed error message beneath it.
 - **A team shows no flag** — its `abbr` is not a country code the lookup recognises. Add it to `lib/country-flags.js`, or set `flag` on the team in the provider.

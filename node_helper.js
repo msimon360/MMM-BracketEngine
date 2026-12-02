@@ -4,6 +4,7 @@ const {
   layoutRoundsForMirroredBracket,
 } = require("./schemas/bracket");
 const FifaProvider = require("./providers/FifaProvider");
+const MlsCupProvider = require("./providers/MlsCupProvider");
 const NcaaProvider = require("./providers/NcaaProvider");
 const StaticProvider = require("./providers/StaticProvider");
 const UsOpenProvider = require("./providers/UsOpenProvider");
@@ -11,6 +12,7 @@ const WimbledonProvider = require("./providers/WimbledonProvider");
 
 const PROVIDERS = {
   fifa: FifaProvider,
+  mlscup: MlsCupProvider,
   ncaa: NcaaProvider,
   static: StaticProvider,
   usopen: UsOpenProvider,

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+### Added
+
+- **MLS Cup provider** (`provider: "mlscup"`) for the Audi MLS Cup Playoffs. Reads the official bracket widget's JSON (`dapi.mlssoccer.com` → `stats-api.mlssoccer.com` matches feed — the same data as [mlssoccer.com/playoffs/{year}/bracket/](https://www.mlssoccer.com/playoffs/2026/bracket/)) and maps Round One (best-of-3 series), Conference Semifinals, Conference Finals, and MLS Cup onto the existing bracket rounds, including seeds, series scores, shootout penalties, and winners. Wild Card is shown only before Round One has a set matchup, because two wild-card games cannot fill a Round-of-32 column.
+
 ## 1.2.0
 
 ### Added
